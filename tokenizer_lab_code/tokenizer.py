@@ -1,10 +1,12 @@
-"""C 部分：两版共用的编码器；填写 C1、C2。"""
+"""C 部分：两版共用的 BPE 编码与解码。"""
 
 from collections.abc import Iterable, Iterator
+from itertools import pairwise
 
 import regex
 
 from .common import Pair, validate_special_tokens
+from .naive import merge_sequence
 from .pretokenize import PATTERN, split_special
 
 
@@ -53,13 +55,20 @@ class Tokenizer:
         return cls(vocab, merges, special_tokens)
 
     def encode_pretoken(self, raw: bytes) -> list[int]:
-        """TODO C1：把一个普通 pre-token 的 bytes 编码为 token IDs。
+        """C1：把一个普通 pre-token 的 bytes 编码为 token IDs。
 
         使用 self.merge_ranks 的训练顺序（rank 越小优先），不是当前出现频次。
         self.byte_to_id 提供最终 bytes -> ID 映射，可复用 A3。
         不修改词表或 merges；空 bytes 返回空列表。
         """
-        raise NotImplementedError("TODO C1: encode_pretoken")
+        tokens = tuple(bytes([value]) for value in raw)
+        while len(tokens) > 1:
+            candidates = (pair for pair in pairwise(tokens) if pair in self.merge_ranks)
+            pair = min(candidates, key=self.merge_ranks.__getitem__, default=None)
+            if pair is None:
+                break
+            tokens = merge_sequence(tokens, pair)
+        return [self.byte_to_id[token] for token in tokens]
 
     def encode(self, text: str) -> list[int]:
         if not isinstance(text, str):
@@ -74,12 +83,13 @@ class Tokenizer:
         return ids
 
     def decode(self, ids: list[int]) -> str:
-        """TODO C2：查词表，拼接全部 bytes 后统一解码 UTF-8（errors='replace'）。
+        """C2：查词表，拼接全部 bytes 后统一解码 UTF-8（errors='replace'）。
 
         不能逐个 token 解码，因为一个汉字/emoji 的字节可能分布在多个 token 中。
         空输入返回空字符串；未知 ID 抛出 KeyError，不要静默丢弃。
         """
-        raise NotImplementedError("TODO C2: decode")
+        raw = b"".join(self.vocab[token_id] for token_id in ids)
+        return raw.decode("utf-8", errors="replace")
 
     def encode_iterable(self, iterable: Iterable[str]) -> Iterator[int]:
         """教师提供：逐项编码、逐项产出，不一次性读入全部输入。

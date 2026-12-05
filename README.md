@@ -56,6 +56,17 @@ M4/M5 的上述命令只验证代码；正式提交还需加 `--submission` 检�
 
 `python -m lab_tools.submit` 会先验收再打包。不要直接运行全仓库 pytest 作为阶段验收，原测试还包含课程未要求的速度门槛与平台相关测试。
 
+## 本作业的代码改动
+
+### M1 分词器
+
+- [`tokenizer_lab_code/naive.py`](tokenizer_lab_code/naive.py) 实现朴素 BPE 训练。按语料频次累计相邻字节对，按频次和字典序选出合并目标，再从左到右执行非重叠合并并登记词条。
+- [`tokenizer_lab_code/tokenizer.py`](tokenizer_lab_code/tokenizer.py) 实现编码和解码。编码按训练得到的合并顺序处理预分词片段，解码先拼接词条的字节，再统一按 UTF-8 转回文本。
+
+在 Windows CPU 环境运行 `uv run python -m lab_tools.check m1`，49 项通过。仓库自带的小语料训练得到 280 项词表和 23 条合并规则。用该词表将混合中文、英文、emoji 和特殊 token 的样例编码成 14 个 token，再解码得到原文。
+
+本阶段的代码由 Codex 编写，测试和样例来自本地实际运行。
+
 ## 来源
 
 基于 Stanford CS336 的 [assignment1-basics](https://github.com/stanford-cs336/assignment1-basics)。原始许可证保留于 [LICENSE](LICENSE)。课程版增加中文引导、填空框架和分阶段验收，保留核心算法的学习任务。
