@@ -67,6 +67,14 @@ M4/M5 的上述命令只验证代码；正式提交还需加 `--submission` 检�
 
 本阶段的代码由 Codex 编写，测试和样例来自本地实际运行。
 
+### M2 Transformer 语言模型
+
+- [layers.py](transformer_lab_code/layers.py) 完成 T1–T6，包括线性层、词嵌入、RMSNorm、SiLU、SwiGLU 和数值稳定的 softmax。
+- [attention.py](transformer_lab_code/attention.py) 完成 T7–T9，包括缩放点积注意力、RoPE 旋转和因果掩码。
+- [model.py](transformer_lab_code/model.py) 完成 T10–T11，接通两条 pre-norm 残差分支，并将词嵌入、各层 Transformer 和输出投影串联起来。
+
+本阶段由 Codex 编写。在 Windows CPU 环境运行 `python -m lab_tools.check m2`，68 项全部通过，其中 49 项为 M1 回归，19 项覆盖 M2 的接口、数值及模型行为。另用随机种子 42 检查一个有 6,224 个参数的两层模型。输入形状为 [2, 8]，词表大小为 32，输出形状为 [2, 8, 32]。改变每条输入的最后三个 token 后，前五个位置的输出最大绝对差为 0。所有可学习参数均得到了有限梯度。
+
 ## 来源
 
 基于 Stanford CS336 的 [assignment1-basics](https://github.com/stanford-cs336/assignment1-basics)。原始许可证保留于 [LICENSE](LICENSE)。课程版增加中文引导、填空框架和分阶段验收，保留核心算法的学习任务。

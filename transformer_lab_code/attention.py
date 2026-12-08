@@ -3,7 +3,7 @@
 import torch
 from torch import nn
 
-from .layers import Linear, softmax  # noqa: F401 -- T7 使用 softmax
+from .layers import Linear, softmax
 
 
 def apply_mask(scores, mask):
@@ -18,7 +18,8 @@ def scaled_dot_product_attention(q, k, v, mask=None):
     softmax 沿 key 维度；mask 为 False 的分数为 -∞，True 表示允许关注。
     复用本阶段的 softmax；不要调用融合 attention。Q 和 K 长度不一定相等。
     """
-    raise NotImplementedError("TODO T7: scaled_dot_product_attention")
+    scores = (q @ k.transpose(-1, -2)) / (q.shape[-1] ** 0.5)
+    return softmax(apply_mask(scores, mask), dim=-1) @ v
 
 
 class RotaryPositionalEmbedding(nn.Module):
@@ -44,8 +45,8 @@ class RotaryPositionalEmbedding(nn.Module):
         while cos.ndim < x.ndim:
             cos, sin = cos.unsqueeze(-3), sin.unsqueeze(-3)
         even, odd = x[..., 0::2], x[..., 1::2]
-        rotated_even = rotated_odd = None
-        raise NotImplementedError("TODO T8: RotaryPositionalEmbedding.forward — 两条旋转公式")
+        rotated_even = even * cos - odd * sin
+        rotated_odd = even * sin + odd * cos
         return torch.stack((rotated_even, rotated_odd), dim=-1).flatten(-2)
 
 
@@ -54,7 +55,8 @@ def causal_mask(length, device=None):
 
     M_ij = True 当且仅当 j ≤ i；其余为 False。
     """
-    raise NotImplementedError("TODO T9: causal_mask")
+    positions = torch.arange(length, device=device)
+    return positions[:, None] >= positions[None, :]
 
 
 def split_heads(x, num_heads):
