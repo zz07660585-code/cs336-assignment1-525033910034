@@ -1,6 +1,6 @@
 """M3：状态与参数组管理已提供；学生只填写 AdamW 的数学更新。"""
 
-import math  # noqa: F401 -- O3/O4 使用
+import math
 
 import torch
 
@@ -38,14 +38,12 @@ class AdamW(torch.optim.Optimizer):
                 grad, m, v, t = p.grad, state["m"], state["v"], state["t"]
                 lr, eps, weight_decay = group["lr"], group["eps"], group["weight_decay"]
                 # O2：一阶矩 m_t 与二阶矩 v_t 的更新公式见方法说明。
-                m_new = v_new = None
-                raise NotImplementedError("TODO O2: AdamW.step — 更新一阶矩和二阶矩")
-                state["m"].copy_(m_new)
-                state["v"].copy_(v_new)
+                m.mul_(beta1).add_(grad, alpha=1 - beta1)
+                v.mul_(beta2).addcmul_(grad, grad, value=1 - beta2)
                 # O3：PDF Algorithm 1 的参数更新；ε 位于未作偏差修正的 sqrt(v_t) 外。
-                parameter_new = None
-                raise NotImplementedError("TODO O3: AdamW.step — 计算新参数")
-                p.copy_(parameter_new)
+                step_size = lr * math.sqrt(1 - beta2**t) / (1 - beta1**t)
+                p.mul_(1 - lr * weight_decay)
+                p.addcdiv_(m, v.sqrt().add_(eps), value=-step_size)
         return loss
 
 
@@ -57,7 +55,12 @@ def cosine_schedule(step, max_lr, min_lr, warmup_steps, total_steps):
     """
     if step < 0 or not 0 <= warmup_steps < total_steps or not 0 <= min_lr <= max_lr:
         raise ValueError("无效的学习率日程")
-    raise NotImplementedError("TODO O4: cosine_schedule")
+    if step < warmup_steps:
+        return max_lr * step / warmup_steps
+    if step >= total_steps:
+        return min_lr
+    progress = (step - warmup_steps) / (total_steps - warmup_steps)
+    return min_lr + (max_lr - min_lr) * (1 + math.cos(math.pi * progress)) / 2
 
 
 @torch.no_grad()
@@ -74,10 +77,12 @@ def clip_gradients(parameters, max_norm):
     grads = [p.grad for p in parameters if p.grad is not None]
     if not grads:
         return torch.tensor(0.0)
-    norm = scale = None
-    raise NotImplementedError("TODO O5: clip_gradients — 计算全局 norm 和 scale")
-    if not torch.isfinite(torch.as_tensor(norm)):
+    norms = [torch.linalg.vector_norm(grad.float()).to(grads[0].device) for grad in grads]
+    norm = torch.linalg.vector_norm(torch.stack(norms))
+    if not torch.isfinite(norm):
         raise FloatingPointError("梯度范数非有限；停止更新以便排查")
-    for grad in grads:
-        grad.mul_(scale)
+    if norm > max_norm:
+        scale = max_norm / (norm + 1e-6)
+        for grad in grads:
+            grad.mul_(scale.to(grad.device))
     return norm

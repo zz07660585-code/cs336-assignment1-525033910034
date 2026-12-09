@@ -1,8 +1,5 @@
 """M3：从 logits 计算稳定的交叉熵。"""
 
-import torch  # noqa: F401 -- O1 可使用 torch 操作
-
-
 def cross_entropy(logits, targets):
     """PDF cross_entropy / O1：logits [...,V]、targets [...] → 平均损失标量。
 
@@ -16,9 +13,9 @@ def cross_entropy(logits, targets):
     flat_targets = targets.reshape(-1).long()
     if not flat_targets.numel():
         raise ValueError("不能对空 batch 计算损失")
-    mean_loss = None
-    raise NotImplementedError("TODO O1: cross_entropy — 计算 mean_loss")
-    return mean_loss
+    shifted = flat_logits - flat_logits.amax(dim=-1, keepdim=True)
+    log_partition = shifted.exp().sum(dim=-1).log()
+    return (log_partition - target_scores(shifted, flat_targets)).mean()
 
 
 def target_scores(scores, targets):

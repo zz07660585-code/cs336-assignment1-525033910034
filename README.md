@@ -75,6 +75,15 @@ M4/M5 的上述命令只验证代码；正式提交还需加 `--submission` 检�
 
 本阶段由 Codex 编写。在 Windows CPU 环境运行 `python -m lab_tools.check m2`，68 项全部通过，其中 49 项为 M1 回归，19 项覆盖 M2 的接口、数值及模型行为。另用随机种子 42 检查一个有 6,224 个参数的两层模型。输入形状为 [2, 8]，词表大小为 32，输出形状为 [2, 8, 32]。改变每条输入的最后三个 token 后，前五个位置的输出最大绝对差为 0。所有可学习参数均得到了有限梯度。
 
+### M3 训练算法
+
+- [losses.py](training_lab_code/losses.py) 完成 O1，按词表维度平移 logits，计算所有预测位置的平均交叉熵。
+- [optimizer.py](training_lab_code/optimizer.py) 完成 O2–O5，包括 AdamW 的矩估计与参数更新、带预热的余弦学习率日程以及全局梯度裁剪。
+
+本阶段由 Codex 编写。运行 `python -m lab_tools.check m3`，77 项通过，含此前的 68 项回归和 9 项 M3 检查。交叉熵及其梯度与 PyTorch 数值对齐，AdamW 第一步与手算一致，梯度 (3, 4) 裁剪到范数 2.5 后约为 (1.5, 2.0)。
+
+运行 `python -m lab_tools.toy_optimization --out var/m3` 可复现实验，使用 CPU 和随机种子 0。SGD 的基础学习率取 1、10、100、1000，均从损失 26.2714 开始，第 10 次更新前的损失依次为 21.7399、3.53075、2.45×10⁻²³、2.44×10¹⁸。在另一个二次目标上，AdamW 使用学习率 0.05，100 次更新前依次记录损失，首次为 6.24330，末次为 0.0039972。
+
 ## 来源
 
 基于 Stanford CS336 的 [assignment1-basics](https://github.com/stanford-cs336/assignment1-basics)。原始许可证保留于 [LICENSE](LICENSE)。课程版增加中文引导、填空框架和分阶段验收，保留核心算法的学习任务。
