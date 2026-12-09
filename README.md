@@ -84,6 +84,16 @@ M4/M5 的上述命令只验证代码；正式提交还需加 `--submission` 检�
 
 运行 `python -m lab_tools.toy_optimization --out var/m3` 可复现实验，使用 CPU 和随机种子 0。SGD 的基础学习率取 1、10、100、1000，均从损失 26.2714 开始，第 10 次更新前的损失依次为 21.7399、3.53075、2.45×10⁻²³、2.44×10¹⁸。在另一个二次目标上，AdamW 使用学习率 0.05，100 次更新前依次记录损失，首次为 6.24330，末次为 0.0039972。
 
+### M4 训练、恢复和生成
+
+Codex 在 [data.py](training_lab_code/data.py) 实现错开一个 token 的输入和目标窗口，在 [student.py](training_lab_code/student.py) 实现梯度累积、单步更新及按 token 数加权的验证损失，在 [sampling.py](generation_lab_code/sampling.py) 实现从最后位置取 logits、温度缩放和 top-p 采样。沿用框架提供的 checkpoint 保存与加载、训练循环和日志。新增 [m4_local.json](configs/m4_local.json) 以复现本地 CPU 实验。
+
+本地 TinyStories 样本按故事去重并切分，词表有 512 项。使用种子 42、FP32、172,352 个参数和长度 64 的上下文，运行 256 次更新，共 262,144 个训练 token。每次验证固定评估 8,192 个 token。验证交叉熵从 6.3542 降至 3.7773，最终困惑度为 43.70。第 128 步保存并重启训练进程。独立对照中，恢复后三步的损失逐步一致，最终参数最大绝对差为 0。固定批次训练 100 步的损失从 6.42465 降至 0.0006663。M4 代码验收共 86 项通过。
+
+本地样本取自仓库中的 `tests/fixtures/tinystories_sample_5M.txt`，预处理依据见本地数据目录中的 `provenance.json`。运行 `python -m lab_tools.train --config configs/m4_local.json --data var/data/tinystories_fixture_512 --out var/m4_pilot --device cpu`。分段复现时，第一次加 `--stop-after 128`，第二次改用 `--resume var/m4_pilot/last.pt`。生成样本使用提示词 “Once upon a time”、种子 42、temperature 1.0、top-p 0.9，最多续写 64 个 token。样本包含英语短语，也有拼写错误和不连贯的句子。
+
+复现数据时，读取上述样本的 Git 原始字节并按 UTF-8 解码。以 `<|endoftext|>` 切分，仅保留有结束标记的完整故事，逐篇 `strip()`，去空并按内容去重，保留首次出现的顺序。取每篇 UTF-8 字节的 SHA-256，首字节小于 32 的分入验证集，其余分入训练集。给每篇补回结束标记，同一集合内以 LF 连接。只用训练文本训练 512 项朴素 BPE，唯一特殊词为结束标记，再通过 `lab_tools.prepare` 编码两份文本。训练集应有 1,871,743 个 token，验证集应有 275,023 个 token。
+
 ## 来源
 
 基于 Stanford CS336 的 [assignment1-basics](https://github.com/stanford-cs336/assignment1-basics)。原始许可证保留于 [LICENSE](LICENSE)。课程版增加中文引导、填空框架和分阶段验收，保留核心算法的学习任务。
