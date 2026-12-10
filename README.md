@@ -94,6 +94,17 @@ Codex 在 [data.py](training_lab_code/data.py) 实现错开一个 token 的输�
 
 复现数据时，读取上述样本的 Git 原始字节并按 UTF-8 解码。以 `<|endoftext|>` 切分，仅保留有结束标记的完整故事，逐篇 `strip()`，去空并按内容去重，保留首次出现的顺序。取每篇 UTF-8 字节的 SHA-256，首字节小于 32 的分入验证集，其余分入训练集。给每篇补回结束标记，同一集合内以 LF 连接。只用训练文本训练 512 项朴素 BPE，唯一特殊词为结束标记，再通过 `lab_tools.prepare` 编码两份文本。训练集应有 1,871,743 个 token，验证集应有 275,023 个 token。
 
+### M5 位置编码对照
+
+Codex 新增 [RoPE 基线配置](configs/m5_local_baseline.json) 和 [NoPE 对照配置](configs/m5_local_no_rope.json)，复用 M2 的注意力实现和 M4 的训练入口。两组从头训练，唯一配置差异是 `model.use_rope`。用 M4 所述本地 TinyStories 数据、随机种子 42、FP32 和两个 CPU 线程，各训练 2,048 步。每组模型有 172,352 个参数，处理 2,097,152 个训练 token，每次在同样的 32,768 个验证 token 上评估。
+
+| 位置编码 | 最终验证损失 | 困惑度 | 耗时（秒） | tokens/s |
+|---|---:|---:|---:|---:|
+| RoPE | 2.6319 | 13.90 | 55.60 | 37,722 |
+| NoPE | 2.9469 | 19.05 | 47.83 | 43,844 |
+
+在这次单种子、64 token 上下文的本地对照中，RoPE 的最终验证交叉熵低 0.3150。固定同一提示词和采样种子时，两组都生成了英语开头，后续出现人名切换和拼写错误。本阶段对应英文题面第 43 页的 `no_pos_emb`。复现时分别将上述配置传入 `python -m lab_tools.train`，指定相同的数据目录和独立的输出目录。阶段回归通过 91 项，实验产物清单检查通过。
+
 ## 来源
 
 基于 Stanford CS336 的 [assignment1-basics](https://github.com/stanford-cs336/assignment1-basics)。原始许可证保留于 [LICENSE](LICENSE)。课程版增加中文引导、填空框架和分阶段验收，保留核心算法的学习任务。

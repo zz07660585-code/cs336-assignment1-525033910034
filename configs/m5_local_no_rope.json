@@ -1,0 +1,37 @@
+{
+  "description": "M5 local TinyStories position encoding experiment, FP32 CPU",
+  "model": {
+    "vocab_size": 512,
+    "context_length": 64,
+    "d_model": 64,
+    "num_layers": 2,
+    "num_heads": 4,
+    "d_ff": 192,
+    "rope_theta": 10000,
+    "use_rope": false,
+    "use_norm": true,
+    "ffn_type": "swiglu",
+    "tie_embeddings": false
+  },
+  "training": {
+    "batch_size": 8,
+    "gradient_accumulation": 2,
+    "total_steps": 2048,
+    "schedule_steps": 2048,
+    "max_lr": 0.001,
+    "min_lr": 0.0001,
+    "warmup_steps": 64,
+    "beta1": 0.9,
+    "beta2": 0.95,
+    "weight_decay": 0.01,
+    "eps": 1e-08,
+    "max_grad_norm": 1,
+    "eval_every": 128,
+    "eval_batches": 64,
+    "eval_batch_size": 8,
+    "eval_context_length": 64,
+    "save_every": 256,
+    "seed": 42,
+    "precision": "fp32"
+  }
+}
