@@ -105,6 +105,14 @@ Codex 新增 [RoPE 基线配置](configs/m5_local_baseline.json) 和 [NoPE 对�
 
 在这次单种子、64 token 上下文的本地对照中，RoPE 的最终验证交叉熵低 0.3150。固定同一提示词和采样种子时，两组都生成了英语开头，后续出现人名切换和拼写错误。本阶段对应英文题面第 43 页的 `no_pos_emb`。复现时分别将上述配置传入 `python -m lab_tools.train`，指定相同的数据目录和独立的输出目录。阶段回归通过 91 项，实验产物清单检查通过。
 
+### 中文版课程规模的 TinyStories 数据
+
+三组运行共用公开的 TinyStories V2 GPT-4 训练分片与独立验证集。课程平台发放包另有来源，本实验使用自行预处理的数据。复现时取训练文件前 201,326,592 字节，以最后一个完整的 `<|endoftext|>` 结束（含标记），保留原字节和换行。留下 245,742 篇故事、201,326,012 字节。验证使用发布方的完整 `TinyStoriesV2-GPT4-valid.txt`。[原始语料](https://huggingface.co/datasets/roneneldan/TinyStories/tree/main)
+
+Codex 补齐了 [incremental.py](tokenizer_lab_code/incremental.py) 的 B1–B3，在本次训练子集上按相邻词对的局部变化更新统计和索引。通过 `python -m tokenizer_lab_code.cli train --variant incremental --vocab-size 10000 --workers 6 --input TRAIN --output TOKENIZER` 得到 9,743 条合并规则和 10,000 个词条。验证集未参与词表训练。[prepare.py](lab_tools/prepare.py) 在一次预处理内缓存常见 pre-token 的编码。随后运行 `python -m lab_tools.prepare --tokenizer TOKENIZER --train TRAIN --valid VALID --out DATA`。
+
+两个 uint16 数组分别有 48,908,700 和 5,466,441 个 token。`train.npy` SHA-256 为 `4a5afdb126c31e179620fc8f0e0d5d0da74f67b3baafa9140c2a685283c6e081`，`valid.npy` 为 `92123c0178f1160c45a3854552863e8b64d9bfc8020f0c0a4136dc58395cb757`。M4 和 M5 使用仓库原有的 `m4_pilot.json`、`m5_baseline.json` 和 `m5_no_rope.json`。
+
 ## 来源
 
 基于 Stanford CS336 的 [assignment1-basics](https://github.com/stanford-cs336/assignment1-basics)。原始许可证保留于 [LICENSE](LICENSE)。课程版增加中文引导、填空框架和分阶段验收，保留核心算法的学习任务。

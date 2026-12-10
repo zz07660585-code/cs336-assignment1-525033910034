@@ -3,6 +3,7 @@
 import argparse
 import json
 import shutil
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -90,6 +91,8 @@ def prepare(tokenizer_path, train_path, valid_path, out, *, vocab_filepath=None,
         tokenizer_sha256=file_sha256(target),
         eos_id=tokenizer.byte_to_id.get(EOT.encode()),
     )
+    # 同一个固定词表编码两个 split。缓存只属于本次 prepare 的局部分词器。
+    tokenizer.encode_pretoken = lru_cache(maxsize=65536)(tokenizer.encode_pretoken)
     manifest["train"] = encode_split(train_path, tokenizer, out / "train.npy")
     manifest["valid"] = encode_split(valid_path, tokenizer, out / "valid.npy")
     write_json(out / "manifest.json", manifest)
